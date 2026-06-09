@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PLC Elevator Simulation — Portfolio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+ 
+  :root {
+    --bg: #0b0f1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1e2d45;
+    --accent: #00c9a7;
+    --accent2: #3b82f6;
+    --accent3: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --heading: #f8fafc;
+  }
+ 
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+ 
+  html { scroll-behavior: smooth; }
+ 
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+ 
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(11,15,26,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 60px;
+  }
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    color: var(--accent);
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+  }
+  .nav-links {
+    display: flex; gap: 0.25rem; list-style: none;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links li a {
+    display: block; padding: 0.35rem 0.7rem;
+    font-size: 0.78rem; font-weight: 500; color: var(--muted);
+    text-decoration: none; border-radius: 4px;
+    transition: color 0.2s, background 0.2s;
+    white-space: nowrap;
+  }
+  .nav-links li a:hover,
+  .nav-links li a.active {
+    color: var(--accent); background: rgba(0,201,167,0.08);
+  }
+ 
+  /* ── PAGES ── */
+  .page {
+    min-height: 100vh; padding: 80px 0 60px;
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+  .page.active { display: block; }
+ 
+  @keyframes fadeIn {
+    from { opacity:0; transform: translateY(12px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+ 
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 2rem; }
+ 
+  /* ── SECTION HEADER ── */
+  .section-header {
+    margin-bottom: 3rem;
+  }
+  .section-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem; color: var(--accent);
+    letter-spacing: 0.15em; text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-size: clamp(2.8rem, 6vw, 4.5rem);
+    font-weight: 700;
+    background: linear-gradient(110deg, #f8fafc 40%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .section-line {
+    display: block; width: 72px; height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px; margin-top: 1.1rem;
+  }
+ 
+  /* ── COVER PAGE ── */
+  .cover-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 3rem; align-items: center; min-height: calc(100vh - 140px);
+  }
+  .cover-badge {
+    display: inline-block; padding: 0.35rem 0.9rem;
+    border: 1px solid var(--accent); border-radius: 20px;
+    font-size: 0.75rem; color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 1.5rem;
+  }
+  .cover-title {
+    font-size: clamp(2rem, 5vw, 3.6rem);
+    font-weight: 700; color: var(--heading);
+    line-height: 1.1; margin-bottom: 1rem;
+  }
+  .cover-title span { color: var(--accent); }
+  .cover-subtitle {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.7; margin-bottom: 2.5rem;
+  }
+  .cover-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2.5rem; }
+  .tag {
+    padding: 0.3rem 0.75rem; border-radius: 4px;
+    font-size: 0.75rem; font-weight: 600;
+    background: var(--surface2); color: var(--accent2);
+    border: 1px solid var(--border);
+  }
+  .team-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+  }
+  .team-card h3 {
+    font-size: 0.75rem; color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 1.25rem;
+  }
+  .team-member {
+    display: flex; align-items: center; gap: 0.85rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .team-member:last-child { border-bottom: none; }
+  .member-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.8rem; flex-shrink: 0;
+  }
+  .member-info { flex: 1; }
+  .member-name { font-weight: 600; font-size: 0.88rem; color: var(--heading); }
+  .member-usn { font-size: 0.73rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .dept-tag {
+    margin-top: 1.5rem; padding: 0.5rem 1rem;
+    background: rgba(0,201,167,0.06); border: 1px solid rgba(0,201,167,0.2);
+    border-radius: 6px; font-size: 0.8rem; color: var(--accent);
+    text-align: center;
+  }
+ 
+  /* ── VISUAL ── */
+  .circuit-visual {
+    position: relative; width: 100%; aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .circuit-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,201,167,0.07) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .elevator-diagram {
+    width: 180px; position: relative;
+  }
+  .ed-shaft {
+    width: 80px; height: 220px; margin: 0 auto;
+    border: 2px solid var(--border);
+    border-radius: 4px; position: relative;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .ed-floor-line {
+    position: absolute; left: 0; right: 0;
+    height: 1px; background: var(--border);
+  }
+  .ed-floor-line.f1 { bottom: 33%; }
+  .ed-floor-line.f2 { bottom: 66%; }
+  .ed-cabin {
+    position: absolute; left: 8px; right: 8px; height: 48px;
+    background: var(--surface2);
+    border: 2px solid var(--accent);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    animation: liftMove 4s ease-in-out infinite;
+    bottom: 4px;
+  }
+  @keyframes liftMove {
+    0%,15%  { bottom: 4px; }
+    40%,55% { bottom: calc(33% + 4px); }
+    80%,95% { bottom: calc(66% + 4px); }
+    100%    { bottom: 4px; }
+  }
+  .ed-label {
+    font-size: 0.62rem; color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    text-align: right; padding-right: 6px;
+    position: absolute; right: -60px;
+  }
+  .ed-label.l0 { bottom: 10px; }
+  .ed-label.l1 { bottom: calc(33% + 6px); }
+  .ed-label.l2 { bottom: calc(66% + 6px); }
+  .plc-box {
+    margin-top: 1.25rem;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.85rem 1.1rem;
+    text-align: center;
+  }
+  .plc-box .plc-label { font-size: 0.65rem; color: var(--muted); font-family:'Space Mono',monospace; }
+  .plc-box .plc-name { font-size: 0.88rem; color: var(--accent); font-weight:700; margin-top:0.15rem; }
+ 
+  /* ── CARDS ── */
+  .cards-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr));
+    gap: 1.25rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; margin-bottom: 1rem;
+  }
+  .card h3 { font-size: 1rem; font-weight: 600; color: var(--heading); margin-bottom: 0.5rem; }
+  .card p { font-size: 0.85rem; color: var(--muted); line-height: 1.65; }
+ 
+  /* ── OBJ LIST ── */
+  .obj-list { counter-reset: obj; display: flex; flex-direction: column; gap: 0.75rem; }
+  .obj-item {
+    counter-increment: obj;
+    display: flex; gap: 1rem; align-items: flex-start;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.1rem 1.25rem;
+    transition: border-color 0.2s;
+  }
+  .obj-item:hover { border-color: var(--accent2); }
+  .obj-num {
+    font-family: 'Space Mono', monospace; font-size: 0.75rem;
+    color: var(--accent2); background: rgba(59,130,246,0.1);
+    border-radius: 6px; padding: 0.2rem 0.5rem;
+    flex-shrink: 0; margin-top: 0.1rem;
+    min-width: 36px; text-align: center;
+  }
+  .obj-item p { font-size: 0.9rem; color: var(--text); line-height: 1.6; }
+ 
+  /* ── LIT SURVEY ── */
+  .lit-grid { display: flex; flex-direction: column; gap: 1rem; }
+  .lit-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.25rem;
+    display: grid; grid-template-columns: auto 1fr;
+    gap: 1rem; align-items: start;
+    transition: border-color 0.2s;
+  }
+  .lit-card:hover { border-color: var(--accent3); }
+  .lit-year {
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    color: var(--accent3); background: rgba(245,158,11,0.1);
+    border-radius: 5px; padding: 0.25rem 0.5rem; text-align: center;
+    white-space: nowrap;
+  }
+  .lit-author { font-weight: 600; font-size: 0.9rem; color: var(--heading); margin-bottom: 0.3rem; }
+  .lit-desc { font-size: 0.83rem; color: var(--muted); line-height: 1.6; }
+ 
+  /* ── METHODOLOGY ── */
+  .meth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .meth-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem;
+  }
+  .meth-card h3 {
+    font-size: 0.95rem; font-weight: 600; color: var(--heading);
+    margin-bottom: 1rem; display: flex; align-items: center; gap: 0.6rem;
+  }
+  .meth-card h3 span { font-size: 1.2rem; }
+  .meth-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+  .meth-list li {
+    font-size: 0.84rem; color: var(--muted);
+    padding-left: 1.1rem; position: relative; line-height: 1.55;
+  }
+  .meth-list li::before {
+    content: '▸'; position: absolute; left: 0;
+    color: var(--accent); font-size: 0.65rem; top: 0.22rem;
+  }
+ 
+  /* ── FLOWCHART ── */
+  .flowchart-wrap { display: flex; justify-content: center; }
+  .flow-container { max-width: 500px; width: 100%; }
+  .flow-step {
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .flow-box {
+    width: 100%; padding: 0.75rem 1.25rem;
+    border-radius: 8px; text-align: center;
+    font-size: 0.83rem; font-weight: 500;
+  }
+  .flow-box.start-end {
+    background: var(--accent); color: #000;
+    border-radius: 24px; font-weight: 700;
+  }
+  .flow-box.process {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .flow-box.decision {
+    background: rgba(245,158,11,0.1);
+    border: 1px solid var(--accent3);
+    color: var(--accent3); font-weight: 600;
+    transform: none; clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+    height: 80px; display: flex; align-items: center; justify-content: center;
+    padding: 0 2rem;
+  }
+  .flow-arrow {
+    width: 2px; height: 28px;
+    background: linear-gradient(var(--border), var(--accent));
+    position: relative;
+  }
+  .flow-arrow::after {
+    content: ''; position: absolute; bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--accent);
+    bottom: -4px;
+  }
+  .flow-branch {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1rem; width: 100%; align-items: start;
+  }
+  .flow-branch-item { display: flex; flex-direction: column; align-items: center; }
+  .flow-branch-label { font-size: 0.7rem; color: var(--muted); font-family:'Space Mono',monospace; margin-bottom: 0.35rem; }
+ 
+  /* ── BLOCK DIAGRAM ── */
+  .block-diagram {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 2rem;
+    overflow-x: auto;
+  }
+  .bd-row { display: flex; align-items: center; gap: 0; justify-content: center; flex-wrap: wrap; }
+  .bd-box {
+    border-radius: 8px; padding: 0.75rem 1rem;
+    text-align: center; min-width: 110px;
+    border: 1px solid var(--border);
+  }
+  .bd-box.input { background: rgba(59,130,246,0.1); border-color: var(--accent2); }
+  .bd-box.plc-main { background: rgba(0,201,167,0.1); border-color: var(--accent); }
+  .bd-box.driver { background: rgba(245,158,11,0.1); border-color: var(--accent3); }
+  .bd-box.output { background: rgba(139,92,246,0.1); border-color: #8b5cf6; }
+  .bd-box .bd-label { font-size: 0.65rem; color: var(--muted); font-family:'Space Mono',monospace; margin-bottom: 0.2rem; }
+  .bd-box .bd-title { font-size: 0.82rem; font-weight: 600; }
+  .bd-box.input .bd-title { color: var(--accent2); }
+  .bd-box.plc-main .bd-title { color: var(--accent); }
+  .bd-box.driver .bd-title { color: var(--accent3); }
+  .bd-box.output .bd-title { color: #8b5cf6; }
+  .bd-arrow {
+    width: 36px; height: 2px;
+    background: var(--border); position: relative; flex-shrink: 0;
+  }
+  .bd-arrow::after {
+    content: ''; position: absolute; right: -4px; top: 50%;
+    transform: translateY(-50%);
+    border: 5px solid transparent; border-left-color: var(--accent);
+  }
+  .bd-sensors {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 0.75rem; margin-top: 1.5rem;
+  }
+  .sensor-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.75rem;
+    text-align: center; font-size: 0.8rem;
+  }
+  .sensor-item .si-icon { font-size: 1.25rem; margin-bottom: 0.3rem; }
+  .sensor-item .si-label { color: var(--muted); font-size: 0.72rem; }
+  .sensor-item .si-name { color: var(--heading); font-weight: 600; font-size: 0.82rem; }
+ 
+  /* ── COMPONENTS ── */
+  .comp-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr));
+    gap: 1rem;
+  }
+  .comp-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem;
+    display: flex; align-items: center; gap: 0.75rem;
+    transition: border-color 0.2s;
+  }
+  .comp-item:hover { border-color: var(--accent); }
+  .comp-icon { font-size: 1.4rem; }
+  .comp-name { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+ 
+  /* ── RESULTS ── */
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .result-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem;
+    border-top: 3px solid var(--accent);
+  }
+  .result-card h3 { font-size: 1rem; font-weight: 600; color: var(--heading); margin-bottom: 1rem; }
+  .metric-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.5rem 0; border-bottom: 1px solid var(--border);
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-label { font-size: 0.82rem; color: var(--muted); }
+  .metric-value {
+    font-family: 'Space Mono', monospace; font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .metric-value.good { color: var(--accent); }
+  .metric-value.ok   { color: var(--accent3); }
+ 
+  /* ── CONCLUSION ── */
+  .conclusion-hero {
+    background: linear-gradient(135deg, rgba(0,201,167,0.08) 0%, rgba(59,130,246,0.05) 100%);
+    border: 1px solid rgba(0,201,167,0.2);
+    border-radius: 16px; padding: 2.5rem;
+    margin-bottom: 2rem;
+  }
+  .conclusion-hero p { font-size: 1.05rem; color: var(--text); line-height: 1.75; }
+  .future-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr));
+    gap: 1rem;
+  }
+  .future-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.1rem;
+    display: flex; gap: 0.75rem; align-items: flex-start;
+  }
+  .future-icon { font-size: 1.3rem; }
+  .future-item p { font-size: 0.84rem; color: var(--muted); line-height: 1.55; }
+  .future-item strong { display: block; color: var(--heading); font-size: 0.88rem; margin-bottom: 0.2rem; }
+ 
+  /* ── PDF EMBED ── */
+  .pdf-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; height: 80vh;
+  }
+  .pdf-wrap iframe { width: 100%; height: 100%; border: none; }
+  .pdf-meta {
+    display: flex; gap: 1.5rem; flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .pdf-meta-item { font-size: 0.82rem; color: var(--muted); }
+  .pdf-meta-item strong { color: var(--accent); }
+ 
+  /* ── REFS ── */
+  .refs-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .ref-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.85rem 1rem;
+    display: grid; grid-template-columns: auto 1fr;
+    gap: 0.75rem; align-items: start;
+    transition: border-color 0.2s;
+  }
+  .ref-item:hover { border-color: var(--accent2); }
+  .ref-num {
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    color: var(--accent2); min-width: 32px;
+  }
+  .ref-text { font-size: 0.82rem; color: var(--muted); line-height: 1.55; }
+ 
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .cover-grid { grid-template-columns: 1fr; }
+    .circuit-visual { display: none; }
+    .meth-grid { grid-template-columns: 1fr; }
+    .results-grid { grid-template-columns: 1fr; }
+    .bd-row { gap: 0.5rem; }
+    .bd-arrow { display: none; }
+    nav { padding: 0 1rem; }
+    .nav-links { gap: 0; }
+    .nav-links li a { padding: 0.3rem 0.45rem; font-size: 0.7rem; }
+  }
+</style>
+</head>
+<body>
+ 
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">PLC//ELEV</div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#" class="active" onclick="showPage('cover',this)">Cover</a></li>
+    <li><a href="#" onclick="showPage('abstract',this)">Abstract</a></li>
+    <li><a href="#" onclick="showPage('intro',this)">Introduction</a></li>
+    <li><a href="#" onclick="showPage('objectives',this)">Objectives</a></li>
+    <li><a href="#" onclick="showPage('literature',this)">Literature</a></li>
+    <li><a href="#" onclick="showPage('methodology',this)">Methodology</a></li>
+    <li><a href="#" onclick="showPage('components',this)">Components</a></li>
+    <li><a href="#" onclick="showPage('blockdiagram',this)">Block Diagram</a></li>
+    <li><a href="#" onclick="showPage('results',this)">Results</a></li>
+    <li><a href="#" onclick="showPage('conclusion',this)">Conclusion</a></li>
+    <li><a href="#" onclick="showPage('report',this)">Full Report</a></li>
+    <li><a href="#" onclick="showPage('references',this)">References</a></li>
+  </ul>
+</nav>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 1 — COVER
+══════════════════════════════════════════════ -->
+<section class="page active" id="page-cover">
+<div class="container">
+  <div style="margin-bottom:2rem;display:flex;flex-wrap:wrap;align-items:center;gap:1rem;">
+    <div style="display:inline-flex;align-items:center;gap:1rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.75rem 1.4rem;">
+      <div style="width:44px;height:44px;border-radius:50%;background:rgba(139,92,246,0.15);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.9rem;color:#8b5cf6;flex-shrink:0;">NG</div>
+      <div>
+        <div style="font-weight:700;font-size:1.05rem;color:var(--heading);">Nisha N Gowda</div>
+        <div style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);margin-top:0.1rem;">01FE24BAR016</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:0.4rem;">
+      <div style="display:inline-flex;align-items:center;gap:0.55rem;padding:0.45rem 1rem;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);border-radius:7px;">
+        <span style="font-size:1rem;">&#127891;</span>
+        <span style="font-size:0.83rem;font-weight:600;color:var(--accent2);">KLE Technological University</span>
+      </div>
+      <div style="display:inline-flex;align-items:center;gap:0.55rem;padding:0.45rem 1rem;background:rgba(0,201,167,0.07);border:1px solid rgba(0,201,167,0.22);border-radius:7px;">
+        <span style="font-size:1rem;">&#9881;&#65039;</span>
+        <span style="font-size:0.83rem;font-weight:600;color:var(--accent);">Course: Industrial Automation and PLC Systems</span>
+      </div>
+    </div>
+  </div>
+ 
+  <div class="cover-grid">
+    <div>
+      <div class="cover-badge">Automation &amp; Robotics — 2024</div>
+      <h1 class="cover-title">PLC-Based <span>Elevator</span> Simulation System</h1>
+      <p class="cover-subtitle">Design, Implementation &amp; Performance Analysis of a two-floor elevator control system using Omron PLC and Ladder Diagram programming.</p>
+      <div class="cover-tags">
+        <span class="tag">Omron CP1E PLC</span>
+        <span class="tag">Ladder Logic</span>
+        <span class="tag">DC Motor Control</span>
+        <span class="tag">Proximity Sensors</span>
+        <span class="tag">Safety Interlocks</span>
+      </div>
+      <button onclick="showPage('abstract', document.querySelector('.nav-links li:nth-child(2) a'))"
+        style="padding:0.75rem 1.75rem;background:var(--accent);color:#000;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:0.9rem;">
+        Explore Project →
+      </button>
+    </div>
+    <div class="circuit-visual">
+      <div class="circuit-bg"></div>
+      <div class="elevator-diagram">
+        <div class="ed-shaft">
+          <div class="ed-floor-line f1"></div>
+          <div class="ed-floor-line f2"></div>
+          <div class="ed-cabin">CABIN</div>
+          <span class="ed-label l0">G/F</span>
+          <span class="ed-label l1">1/F</span>
+          <span class="ed-label l2">2/F</span>
+        </div>
+        <div class="plc-box">
+          <div class="plc-label">CONTROLLER</div>
+          <div class="plc-name">OMRON PLC</div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <div style="margin-top:1.5rem;display:inline-block;padding:0.5rem 1.1rem;background:rgba(0,201,167,0.06);border:1px solid rgba(0,201,167,0.2);border-radius:6px;font-size:0.8rem;color:var(--accent);">
+    Department of Automation And Robotics
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 2 — ABSTRACT
+══════════════════════════════════════════════ -->
+<section class="page" id="page-abstract">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 01</div>
+    <h2 class="section-title">Abstract</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="cards-grid">
+    <div class="card">
+      <div class="card-icon" style="background:rgba(0,201,167,0.1)">⚡</div>
+      <h3>System Overview</h3>
+      <p>A PLC-based elevator control system designed for a two-floor building, utilizing Ladder Diagram programming on the Omron PLC platform to control all elevator operations.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(59,130,246,0.1)">🎛️</div>
+      <h3>Control Functions</h3>
+      <p>Manages floor selection, upward/downward movement, floor position sensing, door opening/closing mechanisms, motor actuation, and system status indication.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(245,158,11,0.1)">🛡️</div>
+      <h3>Safety First</h3>
+      <p>Incorporates interlocking conditions and fault prevention mechanisms that prevent conflicting commands and guarantee smooth transitions between states.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(139,92,246,0.1)">📊</div>
+      <h3>Simulation Results</h3>
+      <p>Demonstrates accurate floor detection, reliable response to user commands, proper door operation sequences, and efficient handling of multiple floor requests.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(236,72,153,0.1)">🔄</div>
+      <h3>PLC Advantages</h3>
+      <p>Reduced wiring complexity, improved maintainability, higher reliability, easier modifications, and enhanced system scalability over conventional relay logic.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(16,185,129,0.1)">🚀</div>
+      <h3>Future Scope</h3>
+      <p>Multi-floor operation, energy-efficient strategies, remote monitoring, and integration with Industrial Internet of Things (IIoT) for smart building applications.</p>
+    </div>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 3 — INTRODUCTION
+══════════════════════════════════════════════ -->
+<section class="page" id="page-intro">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 02</div>
+    <h2 class="section-title">Introduction</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="cards-grid">
+    <div class="card">
+      <div class="card-icon" style="background:rgba(0,201,167,0.1)">🏗️</div>
+      <h3>Automation in Buildings</h3>
+      <p>Growing need for efficient, reliable, and safe transportation within buildings has significantly increased the adoption of automated elevator systems in residential, commercial, and industrial facilities.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(59,130,246,0.1)">🖥️</div>
+      <h3>Why PLCs?</h3>
+      <p>PLCs enable complex control operations through software programming, reducing hardware complexity and simplifying maintenance. Their modular architecture makes them ideal for precise sequence control.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(245,158,11,0.1)">📐</div>
+      <h3>Ladder Diagram</h3>
+      <p>LD programming remains popular due to its graphical representation and similarity to conventional electrical relay circuits, making it easy to design, understand, and troubleshoot.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(139,92,246,0.1)">🔧</div>
+      <h3>Sensor Integration</h3>
+      <p>Proximity sensors and limit switches enable real-time monitoring and decision-making, improving positioning accuracy and providing safety protection against over-travel conditions.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(236,72,153,0.1)">📚</div>
+      <h3>Educational Value</h3>
+      <p>Combines mechanical, electrical, and control engineering into one integrated system. Students gain experience in sensor interfacing, motor control, ladder logic programming, and troubleshooting.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(16,185,129,0.1)">🌐</div>
+      <h3>Smart Buildings</h3>
+      <p>Modern elevators are becoming integrated components of comprehensive building management systems with features like energy-efficient operation, remote diagnostics, and predictive maintenance.</p>
+    </div>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 4 — OBJECTIVES
+══════════════════════════════════════════════ -->
+<section class="page" id="page-objectives">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 03</div>
+    <h2 class="section-title">Project Objectives</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="obj-list">
+    <div class="obj-item"><span class="obj-num">01</span><p>Design and develop a PLC-based control system for a two-floor elevator application.</p></div>
+    <div class="obj-item"><span class="obj-num">02</span><p>Implement elevator control logic using Ladder Diagram (LD) programming on an Omron PLC platform.</p></div>
+    <div class="obj-item"><span class="obj-num">03</span><p>Develop an automated floor selection mechanism that responds accurately to user requests.</p></div>
+    <div class="obj-item"><span class="obj-num">04</span><p>Interface input devices such as push buttons, floor sensors, and limit switches with the PLC.</p></div>
+    <div class="obj-item"><span class="obj-num">05</span><p>Interface output devices including motor controls, door actuators, and floor indicators.</p></div>
+    <div class="obj-item"><span class="obj-num">06</span><p>Control elevator movement and automatic door operations based on user commands and sensor feedback.</p></div>
+    <div class="obj-item"><span class="obj-num">07</span><p>Incorporate safety interlocking mechanisms that ensure safe and reliable elevator operation.</p></div>
+    <div class="obj-item"><span class="obj-num">08</span><p>Simulate and test elevator performance under different operating conditions.</p></div>
+    <div class="obj-item"><span class="obj-num">09</span><p>Evaluate the effectiveness of PLC programming in building automation applications.</p></div>
+    <div class="obj-item"><span class="obj-num">10</span><p>Demonstrate the advantages of PLC-based control systems over conventional relay-based elevator control systems.</p></div>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 5 — LITERATURE SURVEY
+══════════════════════════════════════════════ -->
+<section class="page" id="page-literature">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 04</div>
+    <h2 class="section-title">Literature Survey</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="lit-grid">
+    <div class="lit-card"><span class="lit-year">2017</span><div><div class="lit-author">Petruzella</div><div class="lit-desc">Described PLCs as the backbone of modern industrial automation, emphasizing advantages over relay-based systems — simplifying control logic and reducing wiring complexity.</div></div></div>
+    <div class="lit-card"><span class="lit-year">2015</span><div><div class="lit-author">Bolton</div><div class="lit-desc">Discussed Ladder Diagram programming for sequential control, identifying elevators as ideal ladder-logic applications due to their inherently sequential operating nature.</div></div></div>
+    <div class="lit-card"><span class="lit-year">2003</span><div><div class="lit-author">Webb &amp; Reis</div><div class="lit-desc">Demonstrated that PLC-controlled systems exhibit greater flexibility and reliability compared to hardwired systems for floor selection, motor control, and door sequencing.</div></div></div>
+    <div class="lit-card"><span class="lit-year">2020</span><div><div class="lit-author">Groover</div><div class="lit-desc">Examined automation technologies in building management; emphasized PLCs' real-time capabilities and integration with sensors, actuators, and communication networks.</div></div></div>
+    <div class="lit-card"><span class="lit-year">2015</span><div><div class="lit-author">Sharma &amp; Gupta</div><div class="lit-desc">Developed a PLC-based elevator system and demonstrated improved efficiency, reduced maintenance costs, and enhanced reliability over conventional relay-based systems.</div></div></div>
+    <div class="lit-card"><span class="lit-year">2014</span><div><div class="lit-author">Chiacchio &amp; Chiaverini</div><div class="lit-desc">Investigated discrete-event control using PLCs; identified elevators as classic examples of state-machine systems — request, move, stop, open doors.</div></div></div>
+    <div class="lit-card"><span class="lit-year">2019</span><div><div class="lit-author">Hughes &amp; Drury</div><div class="lit-desc">Demonstrated that PLC-controlled motor drives provide accurate directional control, smooth operation, and improved energy efficiency for elevator movement.</div></div></div>
+    <div class="lit-card"><span class="lit-year">2019</span><div><div class="lit-author">Kumar &amp; Reddy</div><div class="lit-desc">Examined safety interlocking mechanisms; recommended multiple safety layers within PLC programs including limit switches and emergency stop circuits.</div></div></div>
+    <div class="lit-card"><span class="lit-year">2022</span><div><div class="lit-author">Omron Corporation</div><div class="lit-desc">Provided technical guidelines for CP1E PLC implementation covering sensor, switch, relay, and actuator interfacing via ladder logic programming.</div></div></div>
+    <div class="lit-card"><span class="lit-year">2023</span><div><div class="lit-author">Siemens AG</div><div class="lit-desc">Highlighted advanced features such as fault detection, safety monitoring, and modular expansion for safe and scalable elevator control solutions.</div></div></div>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 6 — METHODOLOGY
+══════════════════════════════════════════════ -->
+<section class="page" id="page-methodology">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 05</div>
+    <h2 class="section-title">Methodology</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="meth-grid">
+    <div class="meth-card">
+      <h3><span>🚪</span> Door Operation</h3>
+      <ul class="meth-list">
+        <li>Doors open automatically upon reaching destination floor</li>
+        <li>Predetermined delay allows passenger entry and exit</li>
+        <li>Doors close automatically after the delay period</li>
+        <li>Elevator movement inhibited while doors remain open</li>
+        <li>Interlocks prevent door and motor ops simultaneously</li>
+      </ul>
+    </div>
+    <div class="meth-card">
+      <h3><span>📡</span> Sensor Performance</h3>
+      <ul class="meth-list">
+        <li>Proximity sensors accurately detect floor arrival</li>
+        <li>Status signals transmitted to PLC in real time</li>
+        <li>Floor positions confirmed without positioning errors</li>
+        <li>Sensor feedback triggers motor stop commands</li>
+      </ul>
+    </div>
+    <div class="meth-card">
+      <h3><span>🔒</span> Safety Interlocks</h3>
+      <ul class="meth-list">
+        <li>Prevents motor activation if already at requested floor</li>
+        <li>Prevents simultaneous upward and downward commands</li>
+        <li>Restricts movement during door operation</li>
+        <li>Ensures proper sequencing of all control actions</li>
+      </ul>
+    </div>
+    <div class="meth-card">
+      <h3><span>✅</span> Reliability Evaluation</h3>
+      <ul class="meth-list">
+        <li>Consistent response to all user inputs tested</li>
+        <li>Reliable floor detection across repeated cycles</li>
+        <li>Accurate motor control and direction determination</li>
+        <li>Stable operation during continuous simulation runs</li>
+        <li>Effective coordination among all system components</li>
+      </ul>
+    </div>
+  </div>
+ 
+  <!-- Working Sequence -->
+  <div style="margin-top:2.5rem">
+    <h3 style="font-size:1rem;color:var(--heading);margin-bottom:1.25rem;font-family:'Space Mono',monospace;font-size:0.8rem;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase">Working Sequence</h3>
+    <div class="flowchart-wrap">
+      <div class="flow-container">
+        <div class="flow-step"><div class="flow-box start-end">START — Initialize PLC System</div><div class="flow-arrow"></div></div>
+        <div class="flow-step"><div class="flow-box process">Wait for Floor Request (G / 1st / 2nd)</div><div class="flow-arrow"></div></div>
+        <div class="flow-step"><div class="flow-box process">Read Current Floor Position via Proximity Sensor</div><div class="flow-arrow"></div></div>
+        <div class="flow-step"><div class="flow-box process">Compare Current Floor vs Target Floor</div><div class="flow-arrow"></div></div>
+        <div class="flow-branch">
+          <div class="flow-branch-item">
+            <div class="flow-branch-label">TARGET &gt; CURRENT</div>
+            <div class="flow-box process" style="border-color:var(--accent)">Move Lift UPWARD</div>
+          </div>
+          <div class="flow-branch-item">
+            <div class="flow-branch-label">TARGET &lt; CURRENT</div>
+            <div class="flow-box process" style="border-color:var(--accent2)">Move Lift DOWNWARD</div>
+          </div>
+        </div>
+        <div class="flow-arrow" style="margin-top:1rem"></div>
+        <div class="flow-step"><div class="flow-box process">Monitor Proximity Sensor — Floor Reached?</div><div class="flow-arrow"></div></div>
+        <div class="flow-step"><div class="flow-box process">Stop DC Motor</div><div class="flow-arrow"></div></div>
+        <div class="flow-step"><div class="flow-box process">Open Door → Wait Delay → Close Door</div><div class="flow-arrow"></div></div>
+        <div class="flow-step"><div class="flow-box start-end">Ready for Next Floor Request</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 7 — COMPONENTS
+══════════════════════════════════════════════ -->
+<section class="page" id="page-components">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 06</div>
+    <h2 class="section-title">Components Used</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="comp-grid">
+    <div class="comp-item"><span class="comp-icon">🖥️</span><span class="comp-name">Omron PLC (CP1E)</span></div>
+    <div class="comp-item"><span class="comp-icon">📋</span><span class="comp-name">Ladder Logic Program</span></div>
+    <div class="comp-item"><span class="comp-icon">🔘</span><span class="comp-name">Push Buttons</span></div>
+    <div class="comp-item"><span class="comp-icon">⚙️</span><span class="comp-name">DC Motor</span></div>
+    <div class="comp-item"><span class="comp-icon">🔌</span><span class="comp-name">Relay Module / Motor Driver</span></div>
+    <div class="comp-item"><span class="comp-icon">📡</span><span class="comp-name">Proximity Sensors (Floor Detection)</span></div>
+    <div class="comp-item"><span class="comp-icon">🔒</span><span class="comp-name">Limit Switches (Safety Stops)</span></div>
+    <div class="comp-item"><span class="comp-icon">⬆️</span><span class="comp-name">Pulley &amp; Rope/Belt Mechanism</span></div>
+    <div class="comp-item"><span class="comp-icon">🪜</span><span class="comp-name">Lift Cabin Platform</span></div>
+    <div class="comp-item"><span class="comp-icon">🔋</span><span class="comp-name">Power Supply</span></div>
+  </div>
+ 
+  <div style="margin-top:2.5rem">
+    <h3 style="font-family:'Space Mono',monospace;font-size:0.78rem;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:1.25rem">Sensor Details</h3>
+    <div class="bd-sensors">
+      <div class="sensor-item"><div class="si-icon">📡</div><div class="si-name">Proximity Sensor S0</div><div class="si-label">Ground Floor (Level 0)</div></div>
+      <div class="sensor-item"><div class="si-icon">📡</div><div class="si-name">Proximity Sensor S1</div><div class="si-label">First Floor (Level 1)</div></div>
+      <div class="sensor-item"><div class="si-icon">📡</div><div class="si-name">Proximity Sensor S2</div><div class="si-label">Second Floor (Level 2)</div></div>
+      <div class="sensor-item"><div class="si-icon">🔒</div><div class="si-name">Upper Limit Switch</div><div class="si-label">Over-travel Protection</div></div>
+      <div class="sensor-item"><div class="si-icon">🔒</div><div class="si-name">Lower Limit Switch</div><div class="si-label">Over-travel Protection</div></div>
+      <div class="sensor-item"><div class="si-icon">🚪</div><div class="si-name">LS_GATE</div><div class="si-label">Door/Gate Sensor</div></div>
+    </div>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 8 — BLOCK DIAGRAM
+══════════════════════════════════════════════ -->
+<section class="page" id="page-blockdiagram">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 07</div>
+    <h2 class="section-title">Block Diagram</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="block-diagram">
+    <div class="bd-row">
+      <div class="bd-box input">
+        <div class="bd-label">INPUT</div>
+        <div class="bd-title">Floor Request<br/>Unit</div>
+      </div>
+      <div class="bd-arrow"></div>
+      <div class="bd-box plc-main">
+        <div class="bd-label">CONTROLLER</div>
+        <div class="bd-title">Omron PLC<br/>CP1E</div>
+      </div>
+      <div class="bd-arrow"></div>
+      <div class="bd-box driver">
+        <div class="bd-label">DRIVER</div>
+        <div class="bd-title">Relay / Motor<br/>Driver</div>
+      </div>
+      <div class="bd-arrow"></div>
+      <div class="bd-box output" style="border-color:#8b5cf6">
+        <div class="bd-label">ACTUATOR</div>
+        <div class="bd-title">DC Motor +<br/>Pulley</div>
+      </div>
+      <div class="bd-arrow"></div>
+      <div class="bd-box output">
+        <div class="bd-label">MECHANISM</div>
+        <div class="bd-title">Lift Cabin<br/>Platform</div>
+      </div>
+    </div>
+    <div style="text-align:center;margin:1.5rem 0;font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--muted)">↑ Feedback from Proximity Sensors &amp; Limit Switches ↑</div>
+    <div class="bd-sensors">
+      <div class="sensor-item"><div class="si-icon">📡</div><div class="si-name">Sensor S0</div><div class="si-label">Ground Floor</div></div>
+      <div class="sensor-item"><div class="si-icon">📡</div><div class="si-name">Sensor S1</div><div class="si-label">First Floor</div></div>
+      <div class="sensor-item"><div class="si-icon">📡</div><div class="si-name">Sensor S2</div><div class="si-label">Second Floor</div></div>
+      <div class="sensor-item"><div class="si-icon">🔒</div><div class="si-name">Upper LS</div><div class="si-label">Safety Stop</div></div>
+      <div class="sensor-item"><div class="si-icon">🔒</div><div class="si-name">Lower LS</div><div class="si-label">Safety Stop</div></div>
+      <div class="sensor-item"><div class="si-icon">⬆️</div><div class="si-name">SYSTEM_ON</div><div class="si-label">W0.00 KEEP</div></div>
+    </div>
+    <div style="margin-top:1.75rem;padding:1.25rem;background:var(--surface2);border-radius:8px;">
+      <div style="font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--accent);margin-bottom:0.85rem;text-transform:uppercase;letter-spacing:0.08em">PLC Logic Modules</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0.6rem;">
+        <div style="padding:0.5rem 0.75rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:0.78rem;color:var(--muted)">✦ Floor Selection Logic</div>
+        <div style="padding:0.5rem 0.75rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:0.78rem;color:var(--muted)">✦ Direction Control</div>
+        <div style="padding:0.5rem 0.75rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:0.78rem;color:var(--muted)">✦ Safety Interlocking</div>
+        <div style="padding:0.5rem 0.75rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:0.78rem;color:var(--muted)">✦ Door Control Logic</div>
+        <div style="padding:0.5rem 0.75rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:0.78rem;color:var(--muted)">✦ Manual / Auto Mode</div>
+        <div style="padding:0.5rem 0.75rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:0.78rem;color:var(--muted)">✦ Emergency Stop</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 9 — RESULTS
+══════════════════════════════════════════════ -->
+<section class="page" id="page-results">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 08</div>
+    <h2 class="section-title">Results &amp; Discussion</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="results-grid">
+    <div class="result-card">
+      <h3>Floor Detection Performance</h3>
+      <div class="metric-row"><span class="metric-label">Floor Detection Accuracy</span><span class="metric-value good">100%</span></div>
+      <div class="metric-row"><span class="metric-label">Positioning Errors</span><span class="metric-value good">Zero</span></div>
+      <div class="metric-row"><span class="metric-label">Overshoot Incidents</span><span class="metric-value good">None</span></div>
+      <div class="metric-row"><span class="metric-label">Sensor Response</span><span class="metric-value good">Real-time</span></div>
+    </div>
+    <div class="result-card" style="border-top-color:var(--accent2)">
+      <h3>Door Operation</h3>
+      <div class="metric-row"><span class="metric-label">Auto-open on Arrival</span><span class="metric-value good">✓ Pass</span></div>
+      <div class="metric-row"><span class="metric-label">Passenger Delay Timer</span><span class="metric-value good">Preset</span></div>
+      <div class="metric-row"><span class="metric-label">Auto-close Sequence</span><span class="metric-value good">✓ Pass</span></div>
+      <div class="metric-row"><span class="metric-label">Movement During Open</span><span class="metric-value good">Blocked</span></div>
+    </div>
+    <div class="result-card" style="border-top-color:var(--accent3)">
+      <h3>Safety Interlock Testing</h3>
+      <div class="metric-row"><span class="metric-label">Conflicting Commands Prevented</span><span class="metric-value good">✓ Pass</span></div>
+      <div class="metric-row"><span class="metric-label">Upper Limit Switch</span><span class="metric-value good">Active</span></div>
+      <div class="metric-row"><span class="metric-label">Lower Limit Switch</span><span class="metric-value good">Active</span></div>
+      <div class="metric-row"><span class="metric-label">Over-travel Prevention</span><span class="metric-value good">✓ Pass</span></div>
+    </div>
+    <div class="result-card" style="border-top-color:#8b5cf6">
+      <h3>System Reliability</h3>
+      <div class="metric-row"><span class="metric-label">Simulation Cycles Run</span><span class="metric-value good">Multiple</span></div>
+      <div class="metric-row"><span class="metric-label">Logic Failures</span><span class="metric-value good">Zero</span></div>
+      <div class="metric-row"><span class="metric-label">Unexpected Behavior</span><span class="metric-value good">None</span></div>
+      <div class="metric-row"><span class="metric-label">Overall Stability</span><span class="metric-value good">Confirmed</span></div>
+    </div>
+  </div>
+ 
+  <div style="margin-top:2rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.75rem;">
+    <h3 style="font-size:0.95rem;color:var(--heading);margin-bottom:1rem">Key Findings</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div style="font-size:0.85rem;color:var(--muted);line-height:1.65"><strong style="color:var(--accent)">Directional Control:</strong> The PLC determined travel direction from current position vs destination, ensuring efficient movement.</div>
+      <div style="font-size:0.85rem;color:var(--muted);line-height:1.65"><strong style="color:var(--accent)">Reduced Complexity:</strong> Compared with relay systems, the PLC required less wiring with greater flexibility for modifications.</div>
+      <div style="font-size:0.85rem;color:var(--muted);line-height:1.65"><strong style="color:var(--accent)">Sequential Accuracy:</strong> All elevator state transitions executed correctly and in predefined order across all test cycles.</div>
+      <div style="font-size:0.85rem;color:var(--muted);line-height:1.65"><strong style="color:var(--accent)">Educational Value:</strong> Project provides practical exposure to real-world automation with potential for IIoT and SCADA expansion.</div>
+    </div>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 10 — CONCLUSION
+══════════════════════════════════════════════ -->
+<section class="page" id="page-conclusion">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 09</div>
+    <h2 class="section-title">Conclusion</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="conclusion-hero">
+    <p>The PLC-based elevator control system successfully achieved all stated objectives. Ladder Diagram programming on the Omron PLC effectively coordinated floor requests, movement control, position sensing, and door operations. Safety interlocks prevented conflicting commands, and simulation results verified correct functioning across all tested scenarios. The study demonstrates the effectiveness and practicality of PLC technology in sequential building automation applications.</p>
+  </div>
+ 
+  <h3 style="font-family:'Space Mono',monospace;font-size:0.78rem;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:1.25rem">Future Enhancements</h3>
+  <div class="future-grid">
+    <div class="future-item"><span class="future-icon">🏢</span><div><strong>Multi-Floor Extension</strong><p>Scale the system to handle 3, 4, or more floors with intelligent scheduling algorithms.</p></div></div>
+    <div class="future-item"><span class="future-icon">⚡</span><div><strong>Energy Optimization</strong><p>Implement regenerative braking and sleep modes to reduce energy consumption.</p></div></div>
+    <div class="future-item"><span class="future-icon">🖥️</span><div><strong>HMI Integration</strong><p>Add a Human-Machine Interface for real-time monitoring, diagnostics, and control.</p></div></div>
+    <div class="future-item"><span class="future-icon">📊</span><div><strong>SCADA Connectivity</strong><p>Connect to a Supervisory Control system for centralized building management.</p></div></div>
+    <div class="future-item"><span class="future-icon">🌐</span><div><strong>IIoT Connectivity</strong><p>Enable remote monitoring, predictive maintenance, and cloud-based analytics.</p></div></div>
+    <div class="future-item"><span class="future-icon">🧠</span><div><strong>Intelligent Scheduling</strong><p>Implement destination dispatch and traffic optimization algorithms.</p></div></div>
+  </div>
+ 
+  <div style="margin-top:2rem;padding:1.5rem;background:rgba(0,201,167,0.05);border:1px solid rgba(0,201,167,0.15);border-radius:12px;text-align:center;">
+    <div style="font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--muted);margin-bottom:0.5rem">DEPARTMENT</div>
+    <div style="font-size:1rem;font-weight:600;color:var(--heading)">Automation and Robotics — 2024</div>
+    <div style="font-size:0.82rem;color:var(--muted);margin-top:0.3rem">Nisha N Gowda — 01FE24BAR016</div>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 11 — FULL REPORT (PDF)
+══════════════════════════════════════════════ -->
+<section class="page" id="page-report">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 10</div>
+    <h2 class="section-title">Full Project Report</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="pdf-meta">
+    <div class="pdf-meta-item">File: <strong>PLC_Elevator_Simulation_Report1.pdf</strong></div>
+    <div class="pdf-meta-item">Pages: <strong>27</strong></div>
+    <div class="pdf-meta-item">Platform: <strong>Omron CP1E PLC</strong></div>
+    <div class="pdf-meta-item">Language: <strong>Ladder Diagram (IEC 61131-3)</strong></div>
+  </div>
+  <div class="pdf-wrap">
+    <iframe src="/mnt/user-data/uploads/PLC_Elevator_Simulation_Report1.pdf" type="application/pdf">
+      <p style="padding:2rem;color:var(--muted);font-size:0.9rem">Your browser does not support embedded PDFs. The report is available as an uploaded file.</p>
+    </iframe>
+  </div>
+</div>
+</section>
+ 
+<!-- ══════════════════════════════════════════════
+     PAGE 12 — REFERENCES
+══════════════════════════════════════════════ -->
+<section class="page" id="page-references">
+<div class="container">
+  <div class="section-header">
+    <div class="section-eyebrow">Section 11</div>
+    <h2 class="section-title">References</h2>
+    <span class="section-line"></span>
+  </div>
+  <div class="refs-list">
+    <div class="ref-item"><span class="ref-num">[1]</span><span class="ref-text">F. D. Petruzella, <em>Programmable Logic Controllers</em>, 5th ed. McGraw-Hill Education, 2017.</span></div>
+    <div class="ref-item"><span class="ref-num">[2]</span><span class="ref-text">W. Bolton, <em>Programmable Logic Controllers</em>, 6th ed. Newnes, 2015.</span></div>
+    <div class="ref-item"><span class="ref-num">[3]</span><span class="ref-text">J. W. Webb and R. A. Reis, <em>Programmable Logic Controllers: Principles and Applications</em>, 5th ed. Pearson, 2003.</span></div>
+    <div class="ref-item"><span class="ref-num">[4]</span><span class="ref-text">Siemens AG, <em>SIMATIC S7-1200 Programmable Controller System Manual</em>. Siemens AG, 2023.</span></div>
+    <div class="ref-item"><span class="ref-num">[5]</span><span class="ref-text">Omron Corporation, <em>CP1E Programmable Controllers Operation Manual</em>. Omron Corporation, 2022.</span></div>
+    <div class="ref-item"><span class="ref-num">[6]</span><span class="ref-text">Omron Corporation, <em>CX-Programmer User Manual</em>. Omron Corporation, 2021.</span></div>
+    <div class="ref-item"><span class="ref-num">[7]</span><span class="ref-text">M. P. Groover, <em>Automation, Production Systems, and Computer-Integrated Manufacturing</em>, 5th ed. Pearson, 2020.</span></div>
+    <div class="ref-item"><span class="ref-num">[8]</span><span class="ref-text">J. R. Hackworth and F. D. Hackworth Jr., <em>Programmable Logic Controllers: Programming Methods and Applications</em>. Pearson, 2004.</span></div>
+    <div class="ref-item"><span class="ref-num">[9]</span><span class="ref-text">K. L. S. Sharma and A. K. Gupta, "PLC-based elevator control system design and implementation," <em>Int. J. Engineering Research and Technology</em>, vol. 4, no. 5, pp. 854–858, 2015.</span></div>
+    <div class="ref-item"><span class="ref-num">[10]</span><span class="ref-text">A. Hughes and B. Drury, <em>Electric Motors and Drives</em>, 5th ed. Elsevier, 2019.</span></div>
+    <div class="ref-item"><span class="ref-num">[11]</span><span class="ref-text">P. Chiacchio and S. Chiaverini, "Discrete-event control of automated systems using PLC technology," <em>IEEE Trans. Automation Science and Engineering</em>, vol. 11, no. 3, pp. 847–856, Jul. 2014.</span></div>
+    <div class="ref-item"><span class="ref-num">[12]</span><span class="ref-text">IEC, <em>IEC 61131-3: Programmable Controllers—Programming Languages</em>, 3rd ed. Geneva: IEC, 2013.</span></div>
+    <div class="ref-item"><span class="ref-num">[13]</span><span class="ref-text">J. Stenerson and D. Deeg, <em>Fundamentals of Programmable Logic Controllers, Sensors, and Communications</em>, 4th ed. Pearson, 2019.</span></div>
+    <div class="ref-item"><span class="ref-num">[14]</span><span class="ref-text">N. A. Khan and S. A. Khan, "Design and implementation of PLC-based automated elevator control system," <em>Int. J. Advanced Research in Electrical, Electronics and Instrumentation Engineering</em>, vol. 6, no. 8, pp. 6201–6207, 2017.</span></div>
+    <div class="ref-item"><span class="ref-num">[15]</span><span class="ref-text">A. Kumar and V. Kumar, "PLC and sensor-based elevator control for industrial automation applications," <em>Int. J. Engineering Research and Applications</em>, vol. 9, no. 5, pp. 34–40, 2019.</span></div>
+    <div class="ref-item"><span class="ref-num">[16]</span><span class="ref-text">B. R. Mehta and Y. J. Reddy, <em>Industrial Process Automation Systems: Design and Implementation</em>. Butterworth-Heinemann, 2015.</span></div>
+  </div>
+</div>
+</section>
+ 
+<script>
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
